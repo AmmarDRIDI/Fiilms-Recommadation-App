@@ -161,7 +161,7 @@ metriques = []
 ###  1  collaboratif memoire : user-based
 mat_zero = matrice_df.fillna(0)
 sim_users = pd.DataFrame(cosine_similarity(mat_zero), index=matrice_df.index, columns=matrice_df.index)
-np.fill_diagonal(sim_users.values, 0)
+np.fill_diagonal(sim_users.to_numpy(copy=True).values, 0)
 
 # Prédiction matricielle User-Based pour calculer Top 5 et RMSE/MAE
 
