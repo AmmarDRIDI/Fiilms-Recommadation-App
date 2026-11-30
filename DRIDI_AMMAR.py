@@ -1,7 +1,7 @@
 
 
 
-#debut de projet SR
+#projet SR
 
 import os
 import pandas as pd
@@ -160,15 +160,16 @@ metriques = []
 
 ###  1  collaboratif memoire : user-based
 mat_zero = matrice_df.fillna(0)
-sim_users = pd.DataFrame(cosine_similarity(mat_zero), index=matrice_df.index, columns=matrice_df.index)
-np.fill_diagonal(sim_users.to_numpy(copy=True).values, 0)
+sim_users_arr = cosine_similarity(mat_zero)
+np.fill_diagonal(sim_users_arr, 0)
+sim_matrix = pd.DataFrame(sim_users_arr, index=matrice_df.index, columns=matrice_df.index)
 
 # Prédiction matricielle User-Based pour calculer Top 5 et RMSE/MAE
 
-somme_poids_u = np.dot(np.abs(sim_users.values) , masque_valide.values)  #denominateur
+somme_poids_u = np.dot(np.abs(sim_matrix.values) , masque_valide.values)  #denominateur
 somme_poids_u[somme_poids_u == 0] = 1e-9  #pour eviter la division par 0
 pred_user_based = pd.DataFrame(
-    np.dot(sim_users.values , mat_zero.values) / somme_poids_u,  #calcul la formule math
+    np.dot(sim_matrix.values , mat_zero.values) / somme_poids_u,  #calcul la formule math
     index=matrice_df.index,
     columns=matrice_df.columns
 )
@@ -182,8 +183,9 @@ metriques.append({
 
 ###  2   collaboratif memoire : item-based
 
-sim_items = pd.DataFrame(cosine_similarity(mat_zero.T), index=matrice_df.columns, columns=matrice_df.columns)
-np.fill_diagonal(sim_items.values, 0)
+sim_items_arr = cosine_similarity(mat_zero.T)
+np.fill_diagonal(sim_items_arr, 0)
+sim_items = pd.DataFrame(sim_items_arr, index=matrice_df.columns, columns=matrice_df.columns)
 
 somme_poids_i = masque_valide.values @ np.abs(sim_items.values)
 somme_poids_i[somme_poids_i == 0] = 1e-9
@@ -277,11 +279,11 @@ top5_contenu = pd.DataFrame({
 })
 
 # metriques pour le contenu (en ramenant la similarité sur l'échelle des notes 1-5)
-sim_norm = sim_contenu.reindex(index=matrice_df.columns, columns=matrice_df.columns).fillna(0)
-np.fill_diagonal(sim_norm.values, 0)
-denom_c = masque_valide.values @ np.abs(sim_norm.values)
-denom_c[denom_c == 0] = 1e-9    #eviter la division sur zero 
-pred_contenu_notes = (mat_zero.values @ sim_norm.values) / denom_c
+sim_norm = sim_contenu.reindex(index=matrice_df.columns, columns=matrice_df.columns).fillna(0).to_numpy(copy=True)
+np.fill_diagonal(sim_norm, 0)
+denom_c = masque_valide.values @ np.abs(sim_norm)
+denom_c[denom_c == 0] = 1e-9    #eviter la division sur zero
+pred_contenu_notes = (mat_zero.values @ sim_norm) / denom_c
 
 metriques.append({
     "Approche": "Basé sur le contenu (Genres)",
